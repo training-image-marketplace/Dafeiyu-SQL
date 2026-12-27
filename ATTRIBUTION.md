@@ -19,6 +19,7 @@
 | `content/source/` 中 58–73 对应的 SQL | 本项目原创 | MIT |
 | `content/tasks/`（P1–P3 项目用例） | 本项目原创 | MIT |
 | `server/`、`web/`、`tools/`、`Dockerfile`、`entrypoint.sh` | 本项目原创 | MIT |
+| `web/brand/`（大肥鱼表情包） | 大肥鱼教学实训平台品牌素材 | 不随 MIT；见 [BRAND-NOTICE.md](BRAND-NOTICE.md) |
 
 ## 对上游内容做了什么改动
 

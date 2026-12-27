@@ -37,14 +37,31 @@ function paintLesson() {
     note = '这一课是本项目新增的，目前只有中文版。';
   }
   if (note) {
-    var banner = document.createElement('div');
-    banner.className = 'banner info';
-    banner.textContent = note;
+    var banner = makeBanner('info', 'thinking', note);
     body.insertBefore(banner, body.firstChild);
   }
 }
 
 function $(id) { return document.getElementById(id); }
+
+// 品牌表情：只用 420px 缩略图，带水印的大图不进入页面。
+function brandImg(slug, className) {
+  var img = document.createElement('img');
+  img.src = '/brand/emoji-' + slug + '.webp';
+  img.alt = '';
+  img.className = className || 'banner-mascot';
+  return img;
+}
+
+function makeBanner(kind, slug, text) {
+  var box = document.createElement('div');
+  box.className = 'banner ' + kind;
+  box.appendChild(brandImg(slug, 'banner-mascot'));
+  var span = document.createElement('span');
+  span.textContent = text;
+  box.appendChild(span);
+  return box;
+}
 
 function esc(text) {
   return String(text).replace(/[&<>"]/g, function (c) {
@@ -125,7 +142,7 @@ function renderTaskList() {
   var group = document.createElement('div');
   group.className = 'toc-unit toc-task';
   var head = document.createElement('h2');
-  head.innerHTML = '项目实战 <span>Projects</span>';
+  head.innerHTML = '<img class="toc-mascot" src="/brand/emoji-running.webp" alt="">项目实战 <span>Projects</span>';
   group.appendChild(head);
 
   state.tasks.forEach(function (task) {
@@ -238,10 +255,8 @@ function highlightCase(caseId) {
 function renderTaskFoot(task) {
   var foot = $('course-foot');
   foot.innerHTML = '';
-  var hint = document.createElement('div');
-  hint.className = 'banner info';
+  var hint = makeBanner('info', 'thinking', task.submission_hint || '在右侧写 SQL，点「提交作业」。');
   hint.style.width = '100%';
-  hint.textContent = task.submission_hint || '在右侧写 SQL，点「提交作业」。';
   foot.appendChild(hint);
 
   var list = document.createElement('ol');
@@ -292,9 +307,8 @@ function showReference(item) {
     .then(function (res) {
       var box = $('result');
       box.innerHTML = '';
-      var banner = document.createElement('div');
-      banner.className = 'banner ' + (res.ok ? 'info' : 'bad');
-      banner.textContent = res.ok ? ('第 ' + item.title + ' · 参考答案') : res.message;
+      var banner = makeBanner(res.ok ? 'info' : 'bad', res.ok ? 'lecture' : 'teary',
+        res.ok ? ('第 ' + item.title + ' · 参考答案') : res.message);
       box.appendChild(banner);
       if (!res.ok) return;
 
@@ -538,9 +552,8 @@ function renderSubmit(res) {
   var box = $('result');
   box.innerHTML = '';
 
-  var banner = document.createElement('div');
-  banner.className = 'banner ' + (res.ok ? 'ok' : 'bad');
-  banner.textContent = res.message || (res.ok ? '全部通过' : '还有用例没过');
+  var banner = makeBanner(res.ok ? 'ok' : 'bad', res.ok ? 'bigcheer' : 'puffed',
+    res.message || (res.ok ? '全部通过' : '还有用例没过'));
   box.appendChild(banner);
 
   if (!res.results || !res.results.length) return;
@@ -605,23 +618,21 @@ function clearResult() {
   $('status').textContent = '';
   if (state.task) {
     var answersMode = state.task.kind === 'answers';
-    $('result').innerHTML = '<div class="empty-hint"><p>在右边写好 SQL，然后点 <strong>' +
+    $('result').innerHTML = '<div class="empty-hint"><img class="empty-mascot" src="/brand/emoji-studying.webp" alt=""><p>在右边写好 SQL，然后点 <strong>' +
       (answersMode ? '提交全部答案' : '提交作业') + '</strong>（或 <kbd>⌘</kbd>+<kbd>⏎</kbd>）。</p>' +
       '<p class="dim">' + (answersMode
         ? '每题一条查询；左侧点题切换，答案会各自保留。'
         : '系统会在独立的 work schema 里执行，并逐条跑验收用例。') + '</p></div>';
     return;
   }
-  $('result').innerHTML = '<div class="empty-hint"><p>按 <kbd>⌘</kbd>+<kbd>⏎</kbd> 运行上面的 SQL。</p>' +
+  $('result').innerHTML = '<div class="empty-hint"><img class="empty-mascot" src="/brand/emoji-studying.webp" alt=""><p>按 <kbd>⌘</kbd>+<kbd>⏎</kbd> 运行上面的 SQL。</p>' +
     '<p class="dim">默认「试跑」：整段脚本在一个事务里执行完后回滚，建表、改数据都不落库。</p></div>';
 }
 
 function showBanner(kind, text) {
   var box = $('result');
   box.innerHTML = '';
-  var div = document.createElement('div');
-  div.className = 'banner ' + kind;
-  div.textContent = text;
+  var div = makeBanner(kind, kind === 'bad' ? 'teary' : 'thinking', text);
   box.appendChild(div);
 }
 
@@ -663,9 +674,7 @@ function renderRun(res) {
   box.innerHTML = '';
 
   if (!res.ok && res.error) {
-    var bad = document.createElement('div');
-    bad.className = 'banner bad';
-    bad.textContent = res.error.message;
+    var bad = makeBanner('bad', 'teary', res.error.message);
     box.appendChild(bad);
     if (res.error.statement) {
       var stmt = document.createElement('div');
@@ -721,9 +730,8 @@ function renderCheck(res) {
   var box = $('result');
   box.innerHTML = '';
 
-  var banner = document.createElement('div');
-  banner.className = 'banner ' + (res.ok ? 'ok' : 'bad');
-  banner.textContent = (res.ok ? '✅ ' : '❌ ') + (res.message || (res.ok ? '与参考答案一致' : '不一致'));
+  var banner = makeBanner(res.ok ? 'ok' : 'bad', res.ok ? 'cheer' : 'teary',
+    res.message || (res.ok ? '与参考答案一致' : '不一致'));
   box.appendChild(banner);
 
   if (res.expected && res.actual) {
@@ -765,6 +773,7 @@ function renderAbout(info) {
   var own = info.original;
 
   body.innerHTML =
+    '<div class="about-mascot"><img src="/brand/emoji-lecture.webp" alt=""></div>' +
     '<h3>沿用上游（开源）</h3>' +
     '<p><strong>' + esc(up.work) + '</strong>，作者 ' + esc(up.author) + '，以 ' +
     '<a href="' + esc(up.license_url) + '" target="_blank" rel="noopener">' + esc(up.license) + '</a> 许可发布。' +

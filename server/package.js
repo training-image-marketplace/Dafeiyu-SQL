@@ -1,6 +1,6 @@
 'use strict';
 
-// 把课程导出成平台（大肥鱼项目实训平台）的课程包格式 pt-training-module@1，
+// 把课程导出成平台（大肥鱼教学实训平台）的课程包格式 pt-training-module@1，
 // 平台管理员 POST /api/v1/modules/import 即可得到一门 draft 训练（任务 = 单元与项目）。
 // 任务内容给的是「去哪找课、练什么」，真正的读写与判题都在镜像页面里。
 var course = require('./course');
