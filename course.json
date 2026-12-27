@@ -1,0 +1,145 @@
+{
+  "title": "大肥鱼 SQL 入门",
+  "subtitle": "左侧读课，右侧练手 —— 所有示例都在你自己的 Postgres 里真跑",
+  "image": "practical-training/dafeiyu-sql",
+  "upstream": "Postgres by Example (CC BY 4.0, Dariush Abbasi)",
+  "units": [
+    {
+      "id": "observe",
+      "title_zh": "观察查询",
+      "title_en": "Querying",
+      "from": 1,
+      "to": 10,
+      "intro_zh": "从没有表的 SELECT 开始，建立「SQL 是表达式语言」的直觉：WHERE、ORDER BY、NULL。",
+      "grade": "no-error"
+    },
+    {
+      "id": "model",
+      "title_zh": "建模与类型",
+      "title_en": "Types & DDL",
+      "from": 11,
+      "to": 23,
+      "intro_zh": "类型、约束、主键外键、序列与 schema —— 决定数据能不能「存得住」。",
+      "grade": "no-error"
+    },
+    {
+      "id": "write",
+      "title_zh": "写入与修改",
+      "title_en": "DML",
+      "from": 24,
+      "to": 28,
+      "intro_zh": "INSERT / UPSERT / UPDATE / DELETE / RETURNING：改数据的手感。",
+      "grade": "no-error"
+    },
+    {
+      "id": "query",
+      "title_zh": "联接与聚合",
+      "title_en": "Joins, Sets, Aggregation",
+      "from": 29,
+      "to": 42,
+      "intro_zh": "本课程的判分重心：联接、集合运算、分组聚合、子查询、CTE、窗口函数。",
+      "grade": "rows"
+    },
+    {
+      "id": "perf",
+      "title_zh": "索引与执行计划",
+      "title_en": "Indexes & Plans",
+      "from": 43,
+      "to": 45,
+      "intro_zh": "什么时候该建索引，以及怎么看懂 EXPLAIN 的输出。",
+      "grade": "no-error"
+    },
+    {
+      "id": "ops",
+      "title_zh": "事务·视图·函数·运维",
+      "title_en": "Transactions, Views, Ops",
+      "from": 46,
+      "to": 57,
+      "intro_zh": "事务与保存点、视图与物化视图、PL/pgSQL、触发器、全文检索、VACUUM、备份、权限。",
+      "grade": "no-error"
+    },
+    {
+      "id": "advanced",
+      "title_zh": "查询进阶",
+      "title_en": "Advanced Queries",
+      "from": 58,
+      "to": 62,
+      "intro_zh": "递归 CTE、LATERAL、多维聚合、DISTINCT ON、窗口帧 —— 真实报表每天在用的写法。",
+      "grade": "rows"
+    },
+    {
+      "id": "perf-engine",
+      "title_zh": "性能工程",
+      "title_en": "Performance",
+      "from": 63,
+      "to": 66,
+      "intro_zh": "看懂执行计划的细节、把索引用对、用分区减少扫描、用 pg_stat_statements 找慢查询。",
+      "grade": "no-error"
+    },
+    {
+      "id": "concurrency",
+      "title_zh": "并发与可靠性",
+      "title_en": "Concurrency",
+      "from": 67,
+      "to": 70,
+      "intro_zh": "隔离级别的真实表现、锁与死锁、MVCC 与膨胀、备份恢复。",
+      "grade": "no-error"
+    },
+    {
+      "id": "ecosystem",
+      "title_zh": "应用与生态",
+      "title_en": "Applications & Extensions",
+      "from": 71,
+      "to": 73,
+      "intro_zh": "权限与行级安全、JSONB 与全文检索、扩展生态（pg_trgm / pgvector）。",
+      "grade": "no-error"
+    }
+  ],
+  "notes": {
+    "29": {
+      "title_zh": "INNER / LEFT JOIN",
+      "intro_zh": "联接的方向决定了丢行还是补 NULL，先想清楚要哪一边。"
+    },
+    "39": {
+      "title_zh": "窗口函数",
+      "intro_zh": "GROUP BY 会塌行，窗口函数不会 —— 排名、累计、比上一行都靠它。"
+    },
+    "45": {
+      "title_zh": "EXPLAIN 与执行计划",
+      "intro_zh": "从最内层节点往上读；估算行数和实际行数差一个数量级，就该 ANALYZE 了。"
+    },
+    "46": {
+      "title_zh": "BEGIN / COMMIT / ROLLBACK",
+      "intro_zh": "这一课会故意插一条重复主键看事务怎么被中止 —— 看到 ERROR 是正常的。",
+      "tolerate_error": true
+    },
+    "47": {
+      "title_zh": "保存点",
+      "intro_zh": "SAVEPOINT 让你只回滚半截事务，适合一步一步重试。"
+    },
+    "63": {
+      "title_zh": "看懂执行计划细节",
+      "intro_zh": "计划从最内层往上读；估算行数和实际行数差一个数量级，规划器就一定选错了路。"
+    },
+    "64": {
+      "title_zh": "索引策略",
+      "intro_zh": "复合、部分、表达式、覆盖 —— 四种索引解决四类问题，用错了等于没建。"
+    },
+    "65": {
+      "title_zh": "分区表",
+      "intro_zh": "分区不是为了快，是为了「只扫该扫的那部分」和「能快速删掉一整段历史」。"
+    },
+    "66": {
+      "title_zh": "找慢查询",
+      "intro_zh": "别猜。pg_stat_statements 会告诉你总耗时最高的到底是哪几条 SQL。"
+    },
+    "01": {
+      "title_zh": "第一个查询",
+      "intro_zh": "确认服务器活着、客户端连得上、版本够新 —— 三件事一个 SELECT 就能验完。"
+    },
+    "09": {
+      "title_zh": "NULL",
+      "intro_zh": "NULL 不是 0 也不是空串，它是「未知」。SQL 里最多的坑都从这里来。"
+    }
+  }
+}

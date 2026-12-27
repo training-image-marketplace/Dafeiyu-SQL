@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>大肥鱼 SQL 入门</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <span class="logo">SQL</span>
+    <div class="brand-text">
+      <h1 id="course-title">大肥鱼 SQL 入门</h1>
+      <p id="course-subtitle">左侧读课，右侧练手 —— 所有示例都在你自己的 Postgres 里真跑</p>
+    </div>
+  </div>
+  <div class="top-actions">
+    <div class="progress">
+      <span id="progress-text">0 / 57</span>
+      <div class="bar"><i id="progress-bar"></i></div>
+    </div>
+    <button id="lang-btn" class="ghost small" title="切换中文 / English">EN</button>
+    <button id="about-btn" class="ghost small">关于 / 许可</button>
+  </div>
+</header>
+
+<main class="layout">
+  <nav class="toc">
+    <input id="search" type="search" placeholder="搜索课节…" autocomplete="off">
+    <div id="toc-list" class="toc-list"></div>
+  </nav>
+
+  <section class="course" id="course-pane">
+    <article id="lesson-body" class="prose">
+      <p class="loading">正在加载课程…</p>
+    </article>
+    <div class="course-foot" id="course-foot"></div>
+  </section>
+
+  <section class="lab">
+    <div class="lab-bar">
+      <button id="run-btn" class="primary" title="⌘/Ctrl + Enter">运行</button>
+      <button id="check-btn" class="ghost">检查本题</button>
+      <label class="switch" title="关闭时包在事务里执行完再回滚；打开时直接改 pbe 库">
+        <input type="checkbox" id="commit-toggle">
+        <span>提交到数据库</span>
+      </label>
+      <span class="spacer"></span>
+      <button id="load-btn" class="ghost" title="把本课示例 SQL 放进编辑器">载入本课</button>
+      <button id="clear-btn" class="ghost">清空</button>
+    </div>
+
+    <div class="editor">
+      <div class="gutter" id="gutter">1</div>
+      <textarea id="sql" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off"></textarea>
+    </div>
+
+    <div class="status" id="status"></div>
+    <div class="result" id="result">
+      <div class="empty-hint">
+        <p>在左边选一课，把示例载进来，按 <kbd>⌘</kbd>+<kbd>⏎</kbd> 运行。</p>
+        <p class="dim">默认「试跑」：整段脚本在一个事务里执行完后回滚，建表、改数据都不落库。</p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<dialog id="about">
+  <h2>关于这份课程</h2>
+  <div id="about-body" class="prose"></div>
+  <form method="dialog"><button class="primary">知道了</button></form>
+</dialog>
+
+<script src="/app.js"></script>
+</body>
+</html>

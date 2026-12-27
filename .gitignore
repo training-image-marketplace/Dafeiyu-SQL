@@ -1,0 +1,12 @@
+# 运行时状态（容器内生成，不入库）
+state/
+
+# 依赖与构建产物
+node_modules/
+dist/
+
+# 系统与编辑器
+.DS_Store
+.idea/
+.vscode/
+*.log

@@ -1,0 +1,212 @@
+{
+  "projects": [
+    {
+      "id": "p1",
+      "title": "P1 建模：把需求写成库",
+      "subtitle": "校园二手书交易 · 建表 + 约束 + 种子数据",
+      "intro_md": "校园里学生之间买卖二手书。你拿到三张表的**接口约定**（表名与列名固定，类型和约束由你定），\n任务是把它们建成一个\"会自己拒绝坏数据\"的库。\n\n## 表结构约定\n\n| 表 | 列 |\n| --- | --- |\n| `students` | `student_no char(8)`、`name text`、`grade int` |\n| `books` | `book_id` 自增主键、`title text`、`price numeric`、`seller_no char(8)`、`status text` |\n| `orders` | `order_id` 自增主键、`book_id`、`buyer_no char(8)`、`price numeric`、`ordered_at timestamptz` |\n\n## 业务规则（就是验收点）\n\n1. 学号唯一，8 位；\n2. 定价必须大于 0；\n3. 图书状态只能是 `listed` / `sold` / `cancelled`；\n4. 同一个卖家不能有两条**在售**的同名书；\n5. 卖家、买家、图书都必须是真实存在的（外键）；\n6. 学生不能买自己上架的书；\n7. **订单里的成交价是下单那一刻的快照** —— 之后卖家改定价，历史订单不能跟着变。\n\n## 怎么交\n\n在右侧写下完整的建表语句（可以多条，含索引与触发器），点「提交作业」。\n系统会在一个独立的 `work` schema 里执行你的 SQL，然后逐条跑验收用例。\n\n> 提示：第 4 条用**部分唯一索引**最省事；第 6、7 条用 `CHECK` 做不到（跨表 / 跨行），\n> 要么用触发器，要么接受\"写入时从 books 表复制价格\"的设计。",
+      "submission_hint": "提交建表语句（多条语句用分号隔开）",
+      "starter": "-- P1：建表 + 约束\ncreate table students (\n  student_no char(8) primary key,\n  name       text not null,\n  grade      int  not null\n);\n\n-- TODO: books、orders\n",
+      "cases": [
+        {
+          "id": "c1",
+          "title": "三张表都存在",
+          "mode": "no-error",
+          "sql": "select count(*) from students, books, orders"
+        },
+        {
+          "id": "c2",
+          "title": "学号必须唯一",
+          "mode": "expect_error",
+          "sqlstate": "23505",
+          "setup": "insert into students (student_no, name, grade)\nvalues ('20230009', '王五', 2023)\non conflict do nothing;",
+          "sql": "insert into students (student_no, name, grade) values ('20230009', '王五二号', 2023)"
+        },
+        {
+          "id": "c3",
+          "title": "定价必须大于 0",
+          "mode": "expect_error",
+          "sqlstate": "23514",
+          "setup": "insert into students (student_no, name, grade)\nvalues ('20230001', '张三', 2023), ('20230002', '李四', 2023)\non conflict do nothing;",
+          "sql": "insert into books (title, price, seller_no, status) values ('赔本书', -1, '20230001', 'listed')"
+        },
+        {
+          "id": "c4",
+          "title": "状态只能是那三种",
+          "mode": "expect_error",
+          "sqlstate": "23514",
+          "setup": "insert into students (student_no, name, grade)\nvalues ('20230001', '张三', 2023), ('20230002', '李四', 2023)\non conflict do nothing;\ndelete from orders where buyer_no in ('20230001', '20230002');\ndelete from books where seller_no = '20230001';\ninsert into books (title, price, seller_no, status)\nvalues ('旧书A', 30, '20230001', 'listed');",
+          "sql": "update books set status = 'lost' where title = '旧书A'"
+        },
+        {
+          "id": "c5",
+          "title": "卖家必须存在（外键）",
+          "mode": "expect_error",
+          "sqlstate": "23503",
+          "sql": "insert into books (title, price, seller_no, status) values ('幽灵书', 10, '20990000', 'listed')"
+        },
+        {
+          "id": "c6",
+          "title": "买家必须存在（外键）",
+          "mode": "expect_error",
+          "sqlstate": "23503",
+          "setup": "insert into students (student_no, name, grade)\nvalues ('20230001', '张三', 2023), ('20230002', '李四', 2023)\non conflict do nothing;\ndelete from orders where buyer_no in ('20230001', '20230002');\ndelete from books where seller_no = '20230001';\ninsert into books (title, price, seller_no, status)\nvalues ('旧书A', 30, '20230001', 'listed');",
+          "sql": "insert into orders (book_id, buyer_no, price)\n                select book_id, '20990000', price from books where title = '旧书A'"
+        },
+        {
+          "id": "c7",
+          "title": "同卖家不能有两本同名在售书",
+          "mode": "expect_error",
+          "sqlstate": "23505",
+          "setup": "insert into students (student_no, name, grade)\nvalues ('20230001', '张三', 2023), ('20230002', '李四', 2023)\non conflict do nothing;\ndelete from orders where buyer_no in ('20230001', '20230002');\ndelete from books where seller_no = '20230001';\ninsert into books (title, price, seller_no, status)\nvalues ('旧书A', 30, '20230001', 'listed');",
+          "sql": "insert into books (title, price, seller_no, status) values ('旧书A', 25, '20230001', 'listed')"
+        },
+        {
+          "id": "c8",
+          "title": "不能买自己上架的书",
+          "mode": "expect_error",
+          "setup": "insert into students (student_no, name, grade)\nvalues ('20230001', '张三', 2023), ('20230002', '李四', 2023)\non conflict do nothing;\ndelete from orders where buyer_no in ('20230001', '20230002');\ndelete from books where seller_no = '20230001';\ninsert into books (title, price, seller_no, status)\nvalues ('旧书A', 30, '20230001', 'listed');",
+          "sql": "insert into orders (book_id, buyer_no, price)\n                select book_id, '20230001', price from books where title = '旧书A'"
+        },
+        {
+          "id": "c9",
+          "title": "成交价是下单时的快照",
+          "mode": "rows",
+          "setup": "insert into students (student_no, name, grade)\nvalues ('20230001', '张三', 2023), ('20230002', '李四', 2023)\non conflict do nothing;\ndelete from orders where buyer_no in ('20230001', '20230002');\ndelete from books where seller_no = '20230001';\ninsert into books (title, price, seller_no, status)\n  values ('快照测试书', 100, '20230001', 'listed');\ninsert into orders (book_id, buyer_no, price, ordered_at)\n  select book_id, '20230002', price, now() from books where title = '快照测试书';\nupdate books set price = 999 where title = '快照测试书';",
+          "sql": "select round(price)::int as snapshot_price from orders where buyer_no = '20230002'",
+          "expect_rows": [
+            [
+              "100"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "p2",
+      "title": "P2 报表：八道查询",
+      "subtitle": "校园二手书交易 · 20 万行数据上写报表",
+      "kind": "answers",
+      "intro_md": "平台已经准备好一份**固定数据集**（不用你建，每次提交时自动重建）：\n\n| 表 | 规模 | 说明 |\n| --- | --- | --- |\n| `p2_students` | 200 行 | 学号、姓名、年级（2021–2024） |\n| `p2_books` | 2200 行 | 书名、价格、卖家、上架日期、状态 |\n| `p2_orders` | 20060 行 | 订单：书、买家、成交价、下单时间 |\n\n下面 8 道题，**每题写一条 SELECT**。左侧题目列表点开一题，右侧写你的查询，\n写好点「提交全部答案」，系统会拿每个结果集和参考答案逐行比对。\n\n同一道题**连续失败 3 次**后会显示该题提示，失败 **5 次**后可以查看参考答案（阈值由教师调整，见 README §5.1）。\n\n## 判分口径\n\n- 参考答案带 `ORDER BY` 时**行序也参与比较**；\n- 结果集的列数、行数、每行内容都要一致；\n- 每题只收**一条**查询（写了多条会被拒绝）。\n\n> 提示：这些题基本都要用到窗口函数或 CTE。第 5 题是经典的「gaps and islands」，\n> 第 8 题用 `GROUPING SETS` 或 `ROLLUP` 都能做出来。",
+      "submission_hint": "每题一条查询；在左侧选题，右侧写，写完点「提交全部答案」。",
+      "starter": "",
+      "setup": [
+        "drop table if exists p2_orders;",
+        "drop table if exists p2_books;",
+        "drop table if exists p2_students;",
+        "create table p2_students (\n  student_no char(8) primary key,\n  name       text not null,\n  grade      int  not null\n);",
+        "insert into p2_students (student_no, name, grade)\nselect '2023' || lpad(g::text, 4, '0'), '学生' || g, 2021 + (g % 4)\nfrom generate_series(1, 200) as g;",
+        "-- 2200 本书：前 2000 本会被下单，2001–2200 永远没人买（给第 6 题留答案）\ncreate table p2_books (\n  book_id   int primary key,\n  title     text not null,\n  price     numeric(8,2) not null,\n  seller_no char(8) not null,\n  listed_at date not null,\n  status    text not null\n);",
+        "insert into p2_books\nselect g,\n       '书名' || g,\n       20 + (g % 80),\n       '2023' || lpad(((g % 200) + 1)::text, 4, '0'),\n       date '2025-11-01' + (g % 200),\n       case when g % 10 = 0 then 'listed' else 'sold' end\nfrom generate_series(1, 2200) as g;",
+        "create table p2_orders (\n  order_id   int primary key,\n  book_id    int not null,\n  buyer_no   char(8) not null,\n  price      numeric(8,2) not null,\n  ordered_at timestamptz not null\n);",
+        "-- 2 万笔分散的订单\ninsert into p2_orders\nselect g,\n       1 + (g % 2000),\n       '2023' || lpad((((g * 7) % 200) + 1)::text, 4, '0'),\n       (select price from p2_books where book_id = 1 + (g % 2000)),\n       timestamptz '2026-01-01 09:00:00+00' + ((g % 365) || ' days')::interval\n         + ((g % 12) || ' hours')::interval\nfrom generate_series(1, 20000) as g;",
+        "-- 前 10 个学生在 2026-03-01 起连续 5 天都有成交（给第 5 题留答案）\ninsert into p2_orders (order_id, book_id, buyer_no, price, ordered_at)\nselect 100000 + row_number() over (order by s, d),\n       1 + (s * 7 % 2000),\n       '2023' || lpad(s::text, 4, '0'),\n       10 + s,\n       timestamptz '2026-03-01 10:00:00+00' + ((d || ' days')::interval)\nfrom generate_series(1, 10) as s, generate_series(0, 4) as d;",
+        "create index p2_orders_buyer on p2_orders (buyer_no);",
+        "create index p2_orders_time on p2_orders (ordered_at);",
+        "analyze p2_students;\nanalyze p2_books;\nanalyze p2_orders;"
+      ],
+      "cases": [
+        {
+          "id": "q1",
+          "title": "各年级的成交总额与订单数",
+          "mode": "reference_rows",
+          "reference_sql": "select s.grade, count(*) as orders, sum(o.price) as total\nfrom p2_orders o\njoin p2_students s on s.student_no = o.buyer_no\ngroup by s.grade\norder by s.grade",
+          "hint": "GROUP BY + count/sum"
+        },
+        {
+          "id": "q2",
+          "title": "各年级成交额最高的三本书",
+          "mode": "reference_rows",
+          "reference_sql": "with per_book as (\n  select s.grade, b.title, sum(o.price) as amount\n  from p2_orders o\n  join p2_students s on s.student_no = o.buyer_no\n  join p2_books b on b.book_id = o.book_id\n  group by s.grade, b.title\n), ranked as (\n  select grade, title, amount,\n         row_number() over (partition by grade order by amount desc, title) as rn\n  from per_book\n)\nselect grade, title, amount, rn\nfrom ranked\nwhere rn <= 3\norder by grade, rn",
+          "hint": "窗口函数 row_number() OVER (PARTITION BY grade ORDER BY amount DESC)"
+        },
+        {
+          "id": "q3",
+          "title": "每个学生的第 2 笔订单",
+          "mode": "reference_rows",
+          "reference_sql": "select student_no, order_id, ordered_at\nfrom (\n  select buyer_no as student_no, order_id, ordered_at,\n         row_number() over (partition by buyer_no order by ordered_at, order_id) as rn\n  from p2_orders\n) t\nwhere rn = 2\norder by student_no",
+          "hint": "row_number() 按时间排序，取 rn = 2"
+        },
+        {
+          "id": "q4",
+          "title": "每个学生最后一笔订单时的累计成交额",
+          "mode": "reference_rows",
+          "reference_sql": "select student_no, order_id, running_total\nfrom (\n  select buyer_no as student_no, order_id,\n         sum(price) over (partition by buyer_no order by ordered_at, order_id) as running_total,\n         row_number() over (partition by buyer_no order by ordered_at desc, order_id desc) as rn\n  from p2_orders\n) t\nwhere rn = 1\norder by student_no",
+          "hint": "sum() OVER (PARTITION BY ... ORDER BY ...) 是累计，再用 row_number 取最后一行"
+        },
+        {
+          "id": "q5",
+          "title": "连续 3 天以上都有成交的学生",
+          "mode": "reference_rows",
+          "reference_sql": "with days as (\n  select distinct buyer_no, ordered_at::date as day\n  from p2_orders\n), flagged as (\n  select buyer_no, day,\n         day - (row_number() over (partition by buyer_no order by day))::int as grp\n  from days\n), runs as (\n  select buyer_no, grp, count(*) as len, min(day) as start_day, max(day) as end_day\n  from flagged\n  group by buyer_no, grp\n)\nselect buyer_no, start_day, end_day, len\nfrom runs\nwhere len >= 3\norder by buyer_no, start_day",
+          "hint": "把「日期 - 行号」当分组键，连续日期会落进同一组"
+        },
+        {
+          "id": "q6",
+          "title": "上架超过 30 天仍无人购买的书",
+          "mode": "reference_rows",
+          "reference_sql": "select b.book_id, b.title, b.listed_at, b.status\nfrom p2_books b\nwhere b.status = 'listed'\n  and b.listed_at < date '2026-06-01' - 30\n  and not exists (select 1 from p2_orders o where o.book_id = b.book_id)\norder by b.listed_at, b.book_id",
+          "hint": "NOT EXISTS，注意「今天」固定为 2026-06-01"
+        },
+        {
+          "id": "q7",
+          "title": "每月成交额与上月环比",
+          "mode": "reference_rows",
+          "reference_sql": "with monthly as (\n  select date_trunc('month', ordered_at)::date as month, sum(price) as amount\n  from p2_orders\n  group by 1\n)\nselect month,\n       amount,\n       lag(amount) over (order by month) as prev_amount,\n       round(100.0 * (amount - lag(amount) over (order by month))\n             / nullif(lag(amount) over (partition by 1 order by month), 0), 1) as growth_pct\nfrom monthly\norder by month",
+          "hint": "lag() 取上一个月的金额"
+        },
+        {
+          "id": "q8",
+          "title": "各年级 × 各状态的订单数（含小计）",
+          "mode": "reference_rows",
+          "reference_sql": "select s.grade, b.status, count(*) as cnt\nfrom p2_orders o\njoin p2_students s on s.student_no = o.buyer_no\njoin p2_books b on b.book_id = o.book_id\ngroup by grouping sets ((s.grade, b.status), (s.grade), ())\norder by s.grade nulls last, b.status nulls last",
+          "hint": "GROUPING SETS ((grade, status), (grade), ())"
+        }
+      ]
+    },
+    {
+      "id": "p3",
+      "title": "P3 优化：让执行计划变样",
+      "subtitle": "20 万行订单表 · 用索引把 Seq Scan 干掉",
+      "intro_md": "平台已经准备好一张 20 万行的 `big_orders` 表（不用你建，提交时会自动重建）：\n\n```sql\nbig_orders(id, email text, status text, created_at date, amount numeric)\n```\n\n有两条查询慢得离谱，你的任务是**只加索引、不改查询**，让它们的执行计划里不再出现 `Seq Scan`。\n\n| # | 查询 | 提示 |\n| --- | --- | --- |\n| 1 | `where lower(email) = 'u42@x.com'` | 条件套了函数，普通索引没用 |\n| 2 | `where status = 'open' and created_at > '2025-12-01'` | 只有四分之一的行是 open |\n\n## 怎么交\n\n在右侧写你的 `create index` 语句（可以多条），点「提交作业」。\n系统会跑 `explain (format json)` 检查计划里出现了哪些节点 —— 不看你写的索引长什么样，只看结果。",
+      "submission_hint": "提交 create index 语句",
+      "starter": "-- P3：让这两条查询走索引\n-- 提示：表达式索引、部分索引\ncreate index idx_big_orders_email on big_orders (lower(email));\n",
+      "setup": [
+        "drop table if exists big_orders;",
+        "create table big_orders (\n           id         bigint generated always as identity primary key,\n           email      text not null,\n           status     text not null,\n           created_at date not null,\n           amount     numeric(10, 2) not null\n         );",
+        "insert into big_orders (email, status, created_at, amount)\n         select 'u' || (g % 5000) || '@x.com',\n                (array['open', 'paid', 'shipped', 'closed'])[1 + ((g / 5000) % 4)],\n                date '2025-01-01' + (g % 400),\n                (g % 1000)::numeric(10, 2)\n         from generate_series(1, 200000) as g;",
+        "analyze big_orders;"
+      ],
+      "cases": [
+        {
+          "id": "p3-1",
+          "title": "lower(email) 查询不再全表扫",
+          "mode": "plan_has",
+          "sql": "select * from big_orders where lower(email) = 'u42@x.com'",
+          "require": [
+            "Index Scan",
+            "Bitmap Index Scan",
+            "Index Only Scan"
+          ],
+          "forbid": [
+            "Seq Scan"
+          ]
+        },
+        {
+          "id": "p3-2",
+          "title": "open + 时间范围 不再全表扫",
+          "mode": "plan_has",
+          "sql": "select count(*) from big_orders where status = 'open' and created_at > '2025-12-01'",
+          "require": [
+            "Index Scan",
+            "Bitmap Index Scan",
+            "Index Only Scan"
+          ],
+          "forbid": [
+            "Seq Scan"
+          ]
+        }
+      ]
+    }
+  ]
+}
